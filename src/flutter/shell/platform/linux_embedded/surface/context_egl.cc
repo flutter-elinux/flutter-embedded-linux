@@ -153,6 +153,20 @@ std::unique_ptr<ELinuxEGLSurface> ContextEgl::CreateOffscreenSurface(
                         << get_egl_error_cause() << ")";
   }
 #else
+#if defined(DISPLAY_BACKEND_TYPE_WAYLAND)
+  // Prefer a surfaceless resource context: with a dummy wl_egl_window surface,
+  // the Vivante driver (i.MX8) queues the wl_buffer.release events of the
+  // on-screen surface on the private event queue of the never-swapped dummy
+  // surface, which it never dispatches: ~200 bytes are leaked per frame.
+  if (has_egl_extension(eglQueryString(environment_->Display(), EGL_EXTENSIONS),
+                        "EGL_KHR_surfaceless_context")) {
+    ELINUX_LOG(INFO) << "Resource context made current without a surface "
+                        "(EGL_KHR_surfaceless_context).";
+    return std::make_unique<ELinuxEGLSurface>(
+        EGL_NO_SURFACE, environment_->Display(), resource_context_,
+        window->EnableVsync(), true);
+  }
+#endif
   // eglCreatePbufferSurface isn't supported on both Wayland and GBM.
   // Therefore, we neet to create a dummy wl_egl_window when we use Wayland.
   const EGLint attribs[] = {EGL_NONE};
