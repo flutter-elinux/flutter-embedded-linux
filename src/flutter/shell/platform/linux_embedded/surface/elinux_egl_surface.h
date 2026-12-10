@@ -19,10 +19,13 @@ namespace flutter {
 class ELinuxEGLSurface {
  public:
   // Note that EGLSurface will be destroyed in this class's destructor.
+  // |surfaceless|: |surface| is EGL_NO_SURFACE on purpose, the context is made
+  // current without a surface (EGL_KHR_surfaceless_context).
   ELinuxEGLSurface(EGLSurface surface,
                    EGLDisplay display,
                    EGLContext context,
-                   bool vsync_enabled);
+                   bool vsync_enabled,
+                   bool surfaceless = false);
   ~ELinuxEGLSurface();
 
   bool IsValid() const;
@@ -47,6 +50,7 @@ class ELinuxEGLSurface {
   EGLSurface surface_;
   EGLContext context_;
   bool vsync_enabled_;
+  bool surfaceless_;
 
   size_t width_px_;
   size_t height_px_;
